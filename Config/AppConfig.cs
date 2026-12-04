@@ -6,7 +6,7 @@ public static class AppConfig
 {
     public const string AppName = "Как 2 пальца";
     public const string AppSlogan = "Два движения. Ноль проблем.";
-    public const string AppVersion = "0.3.10 BETA";
+    public const string AppVersion = "0.3.11 BETA";
     public const int MaxDevices = 4;
 
     public const string ApiBaseUrl = "https://api.proksbro.space";
@@ -31,4 +31,5 @@ public static class AppConfig
     public static string HevTunConfigPath => Path.Combine(AppDataDir, "hev-tun.yml");
     public static string CoreDir => Path.Combine(AppContext.BaseDirectory, "Core");
 }
+
 
