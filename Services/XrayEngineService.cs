@@ -827,9 +827,9 @@ public sealed class XrayEngineService : IDisposable
                     ["outboundTag"] = "dns"
                 });
             }
-            var serverBypass = new JsonArray { "domain:proksbro.space" };
+            var serverBypass = new JsonArray { "domain:k2p.pro" };
             if (!string.IsNullOrWhiteSpace(node.Host) && !IPAddress.TryParse(node.Host, out _) &&
-                !node.Host.EndsWith(".proksbro.space", StringComparison.OrdinalIgnoreCase))
+                !node.Host.EndsWith(".k2p.pro", StringComparison.OrdinalIgnoreCase))
             {
                 serverBypass.Add($"domain:{node.Host}");
             }

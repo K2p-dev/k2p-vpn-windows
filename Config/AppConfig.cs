@@ -6,12 +6,12 @@ public static class AppConfig
 {
     public const string AppName = "Как 2 пальца";
     public const string AppSlogan = "Два движения. Ноль проблем.";
-    public const string AppVersion = "0.3.11 BETA";
+    public const string AppVersion = "0.3.12 BETA";
     public const int MaxDevices = 4;
 
-    public const string ApiBaseUrl = "https://api.proksbro.space";
-    public const string CabinetUrl = "https://lk.proksbro.space";
-    public const string OfferUrl = "https://pay.proksbro.space/offer";
+    public const string ApiBaseUrl = "https://api.k2p.pro";
+    public const string CabinetUrl = "https://lk.k2p.pro";
+    public const string OfferUrl = "https://pay.k2p.pro/offer";
     public const string BotUrl = "https://t.me/easyforeasy_bot";
     public const string SupportUrl = "https://t.me/two_fingers_suport";
     public const string GithubReleasesApi = "https://api.github.com/repos/K2p-dev/k2p-vpn-windows/releases?per_page=1";

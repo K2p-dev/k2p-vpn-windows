@@ -23,7 +23,7 @@
 - **Меры защиты:**
   - Отсутствуют любые переопределения или отключения проверки TLS-сертификатов (`ServerCertificateCustomValidationCallback` не используется).
   - Единый пул соединений `SocketsHttpHandler` разделён на два изолированных `HttpClient`:
-    - `_apiHttp` — отправляет `Authorization: Bearer <JWT>`, `X-Device-HWID`, `X-Device-Name` **исключительно** при обращении к доменам `*.proksbro.space` (проверка хоста перед добавлением заголовков).
+    - `_apiHttp` — отправляет `Authorization: Bearer <JWT>`, `X-Device-HWID`, `X-Device-Name` **исключительно** при обращении к доменам `*.k2p.pro` (проверка хоста перед добавлением заголовков).
     - `_publicHttp` — используется для `api.github.com`, `jsdelivr.net` и загрузки подписок без каких-либо авторизационных заголовков.
   - JWT-токен авторизации и ссылка подписки (`SubscriptionUrl`) шифруются на диске через **Windows DPAPI** (`ProtectedData.Protect` с `DataProtectionScope.CurrentUser`) в `%LocalAppData%\K2pVpn\config.json` и никогда не выводятся в логи.
 

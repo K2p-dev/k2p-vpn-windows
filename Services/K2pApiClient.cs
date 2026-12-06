@@ -55,8 +55,8 @@ public sealed class K2pApiClient
     {
         if (uri is null || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
             return false;
-        return uri.Host.Equals("proksbro.space", StringComparison.OrdinalIgnoreCase) ||
-               uri.Host.EndsWith(".proksbro.space", StringComparison.OrdinalIgnoreCase);
+        return uri.Host.Equals("k2p.pro", StringComparison.OrdinalIgnoreCase) ||
+               uri.Host.EndsWith(".k2p.pro", StringComparison.OrdinalIgnoreCase);
     }
 
     private HttpRequestMessage CreateApiRequest(HttpMethod method, string relativeUrl, object? body = null)
@@ -64,7 +64,7 @@ public sealed class K2pApiClient
         var fullUri = new Uri(ApiHttp.BaseAddress!, relativeUrl);
         var req = new HttpRequestMessage(method, fullUri);
 
-        // Attach Authorization and device headers ONLY to *.proksbro.space over HTTPS
+        // Attach Authorization and device headers ONLY to *.k2p.pro over HTTPS
         if (IsTrustedBackendHost(fullUri))
         {
             req.Headers.Add("X-Device-HWID", _storage.HardwareId);

@@ -43,9 +43,9 @@ public static class SingBoxConfigBuilder
             }
         };
 
-        var bypassDnsSuffixes = new JsonArray { ".proksbro.space" };
+        var bypassDnsSuffixes = new JsonArray { ".k2p.pro" };
         if (!string.IsNullOrWhiteSpace(node.Host) && !IPAddress.TryParse(node.Host, out _) &&
-            !node.Host.EndsWith(".proksbro.space", StringComparison.OrdinalIgnoreCase))
+            !node.Host.EndsWith(".k2p.pro", StringComparison.OrdinalIgnoreCase))
         {
             bypassDnsSuffixes.Add(node.Host);
         }
@@ -177,9 +177,9 @@ public static class SingBoxConfigBuilder
             });
         }
 
-        var serverBypassDomains = new JsonArray { ".proksbro.space" };
+        var serverBypassDomains = new JsonArray { ".k2p.pro" };
         if (!string.IsNullOrWhiteSpace(node.Host) && !IPAddress.TryParse(node.Host, out _) &&
-            !node.Host.EndsWith(".proksbro.space", StringComparison.OrdinalIgnoreCase))
+            !node.Host.EndsWith(".k2p.pro", StringComparison.OrdinalIgnoreCase))
         {
             serverBypassDomains.Add(node.Host);
         }
