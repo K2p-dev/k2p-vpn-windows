@@ -33,6 +33,11 @@
                 </Grid>
             </Border>
 
+            <!-- Active Global Discount Banner -->
+            <Border x:Name="ActiveDiscountBanner" Style="{StaticResource CardBorderStyle}" Padding="12,10" Margin="0,0,0,12" Visibility="Collapsed">
+                <TextBlock x:Name="ActiveDiscountText" FontSize="14" FontWeight="Bold" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+            </Border>
+
             <!-- Tariffs List -->
             <ItemsControl x:Name="TariffsListControl">
                 <ItemsControl.ItemTemplate>

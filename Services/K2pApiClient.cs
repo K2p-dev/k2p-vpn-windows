@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Text;
 using System.Text.Json;
 using K2pVpnWindows.Config;
 using K2pVpnWindows.Models;
@@ -20,21 +23,30 @@ public sealed class K2pApiClient
     // Single pooled SocketsHttpHandler shared across the application lifetime
     private static readonly SocketsHttpHandler SharedHandler = new()
     {
+        UseProxy = false,
         PooledConnectionLifetime = TimeSpan.FromMinutes(2),
         PooledConnectionIdleTimeout = TimeSpan.FromSeconds(60),
         MaxConnectionsPerServer = 8,
-        AutomaticDecompression = DecompressionMethods.All
+        AutomaticDecompression = DecompressionMethods.All,
+        SslOptions = new SslClientAuthenticationOptions
+        {
+            EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
+        }
     };
 
     private static readonly HttpClient ApiHttp = new(SharedHandler, disposeHandler: false)
     {
         BaseAddress = new Uri(AppConfig.ApiBaseUrl.TrimEnd('/') + "/"),
-        Timeout = TimeSpan.FromSeconds(25)
+        Timeout = TimeSpan.FromSeconds(25),
+        DefaultRequestVersion = HttpVersion.Version11,
+        DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact
     };
 
     private static readonly HttpClient PublicHttp = new(SharedHandler, disposeHandler: false)
     {
-        Timeout = TimeSpan.FromSeconds(30)
+        Timeout = TimeSpan.FromSeconds(30),
+        DefaultRequestVersion = HttpVersion.Version11,
+        DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact
     };
 
     static K2pApiClient()
@@ -59,7 +71,7 @@ public sealed class K2pApiClient
                uri.Host.EndsWith(".k2p.pro", StringComparison.OrdinalIgnoreCase);
     }
 
-    private HttpRequestMessage CreateApiRequest(HttpMethod method, string relativeUrl, object? body = null)
+    private HttpRequestMessage CreateApiRequest(HttpMethod method, string relativeUrl, string? jsonBody = null)
     {
         var fullUri = new Uri(ApiHttp.BaseAddress!, relativeUrl);
         var req = new HttpRequestMessage(method, fullUri);
@@ -77,18 +89,24 @@ public sealed class K2pApiClient
             }
         }
 
-        if (body is not null)
+        if (jsonBody is not null)
         {
-            req.Content = JsonContent.Create(body, options: JsonOptions);
+            req.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
         }
 
         return req;
     }
 
-    private async Task<(bool Ok, T? Data, string? Error)> SendAsync<T>(HttpRequestMessage req, CancellationToken ct = default)
+    private async Task<(bool Ok, T? Data, string? Error)> SendAsync<T>(
+        HttpMethod method,
+        string relativeUrl,
+        object? body = null,
+        CancellationToken ct = default)
     {
+        var jsonBody = body is not null ? JsonSerializer.Serialize(body, JsonOptions) : null;
         try
         {
+            using var req = CreateApiRequest(method, relativeUrl, jsonBody);
             using var resp = await ApiHttp.SendAsync(req, ct);
             var raw = await resp.Content.ReadAsStringAsync(ct);
 
@@ -120,39 +138,48 @@ public sealed class K2pApiClient
         }
         catch (Exception ex)
         {
-            return (false, default, $"Ошибка сети: {ex.Message}");
+            return (false, default, $"Ошибка сети: {FormatExceptionChain(ex)}");
         }
+    }
+
+    public static string FormatExceptionChain(Exception ex)
+    {
+        var messages = new List<string>();
+        for (var cur = ex; cur is not null; cur = cur.InnerException)
+        {
+            if (!string.IsNullOrWhiteSpace(cur.Message) &&
+                (messages.Count == 0 || !string.Equals(messages[^1], cur.Message, StringComparison.Ordinal)))
+            {
+                messages.Add(cur.Message);
+            }
+        }
+        return messages.Count > 0 ? string.Join(" -> ", messages) : ex.GetType().Name;
     }
 
     public Task<(bool Ok, AuthResponse? Data, string? Error)> LoginAsync(string email, string password, CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Post, "api/auth/login", new LoginRequest(email, password));
-        return SendAsync<AuthResponse>(req, ct);
+        return SendAsync<AuthResponse>(HttpMethod.Post, "api/auth/login", new LoginRequest(email, password), ct);
     }
 
     public Task<(bool Ok, EmailRegisterInitResponse? Data, string? Error)> RegisterEmailInitAsync(string email, string password, CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Post, "api/auth/register/email/init", new EmailRegisterInitRequest(email, password));
-        return SendAsync<EmailRegisterInitResponse>(req, ct);
+        return SendAsync<EmailRegisterInitResponse>(HttpMethod.Post, "api/auth/register/email/init", new EmailRegisterInitRequest(email, password), ct);
     }
 
     public Task<(bool Ok, AuthResponse? Data, string? Error)> RegisterEmailVerifyAsync(string verifyToken, string code, CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Post, "api/auth/register/email/verify", new EmailRegisterVerifyRequest(verifyToken, code));
-        return SendAsync<AuthResponse>(req, ct);
+        return SendAsync<AuthResponse>(HttpMethod.Post, "api/auth/register/email/verify", new EmailRegisterVerifyRequest(verifyToken, code), ct);
     }
 
     public Task<(bool Ok, TgInitResponse? Data, string? Error)> InitTelegramAuthAsync(CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Post, "api/auth/tg/init");
-        return SendAsync<TgInitResponse>(req, ct);
+        return SendAsync<TgInitResponse>(HttpMethod.Post, "api/auth/tg/init", ct: ct);
     }
 
     public Task<(bool Ok, TgCheckResponse? Data, string? Error)> CheckTelegramAuthAsync(string token, CancellationToken ct = default)
     {
         var url = $"api/auth/tg/check?token={Uri.EscapeDataString(token)}";
-        using var req = CreateApiRequest(HttpMethod.Get, url);
-        return SendAsync<TgCheckResponse>(req, ct);
+        return SendAsync<TgCheckResponse>(HttpMethod.Get, url, ct: ct);
     }
 
     public async Task LogoutAsync()
@@ -174,32 +201,27 @@ public sealed class K2pApiClient
 
     public Task<(bool Ok, UserProfileResponse? Data, string? Error)> GetProfileAsync(CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Get, "api/client/profile");
-        return SendAsync<UserProfileResponse>(req, ct);
+        return SendAsync<UserProfileResponse>(HttpMethod.Get, "api/client/profile", ct: ct);
     }
 
     public Task<(bool Ok, DevicesListResponse? Data, string? Error)> GetDevicesAsync(CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Get, "api/client/devices");
-        return SendAsync<DevicesListResponse>(req, ct);
+        return SendAsync<DevicesListResponse>(HttpMethod.Get, "api/client/devices", ct: ct);
     }
 
     public Task<(bool Ok, AuthResponse? Data, string? Error)> DeleteDeviceAsync(string hwid, CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Delete, $"api/client/devices/{Uri.EscapeDataString(hwid)}");
-        return SendAsync<AuthResponse>(req, ct);
+        return SendAsync<AuthResponse>(HttpMethod.Delete, $"api/client/devices/{Uri.EscapeDataString(hwid)}", ct: ct);
     }
 
     public Task<(bool Ok, PriceListResponse? Data, string? Error)> GetPricesAsync(CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Get, "api/payments/prices");
-        return SendAsync<PriceListResponse>(req, ct);
+        return SendAsync<PriceListResponse>(HttpMethod.Get, "api/payments/prices", ct: ct);
     }
 
     public Task<(bool Ok, CreatePaymentResponse? Data, string? Error)> CreatePaymentAsync(int months, CancellationToken ct = default)
     {
-        using var req = CreateApiRequest(HttpMethod.Post, "api/payments/create", new CreatePaymentRequest(months));
-        return SendAsync<CreatePaymentResponse>(req, ct);
+        return SendAsync<CreatePaymentResponse>(HttpMethod.Post, "api/payments/create", new CreatePaymentRequest(months, "windows"), ct);
     }
 
     public async Task<(string Body, string TrafficInfo)?> FetchSubscriptionAsync(string subUrl, CancellationToken ct = default)

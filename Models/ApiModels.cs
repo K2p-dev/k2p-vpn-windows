@@ -89,22 +89,37 @@ public sealed record DevicesListResponse
     [JsonPropertyName("max_devices")] public int MaxDevices { get; init; } = 4;
 }
 
+public sealed record ActiveDiscountDto
+{
+    [JsonPropertyName("title")] public string Title { get; init; } = string.Empty;
+    [JsonPropertyName("percent")] public int Percent { get; init; }
+    [JsonPropertyName("color")] public string Color { get; init; } = "white";
+}
+
 public sealed record TariffDto
 {
     [JsonPropertyName("months")] public int Months { get; init; }
     [JsonPropertyName("title")] public string Title { get; init; } = string.Empty;
+    [JsonPropertyName("original_price")] public int? OriginalPrice { get; init; }
+    [JsonPropertyName("price")] public int? Price { get; init; }
+    [JsonPropertyName("discount_percent")] public int DiscountPercent { get; init; }
     [JsonPropertyName("base_price")] public int BasePrice { get; init; }
     [JsonPropertyName("final_price")] public int FinalPrice { get; init; }
+
+    [JsonIgnore] public int EffectiveOriginalPrice => OriginalPrice ?? BasePrice;
+    [JsonIgnore] public int EffectivePrice => Price ?? FinalPrice;
 }
 
 public sealed record PriceListResponse
 {
+    [JsonPropertyName("active_discount")] public ActiveDiscountDto? ActiveDiscount { get; init; }
     [JsonPropertyName("discount_percent")] public int DiscountPercent { get; init; }
     [JsonPropertyName("tariffs")] public List<TariffDto> Tariffs { get; init; } = [];
 }
 
 public sealed record CreatePaymentRequest(
-    [property: JsonPropertyName("months")] int Months
+    [property: JsonPropertyName("months")] int Months,
+    [property: JsonPropertyName("source")] string Source = "windows"
 );
 
 public sealed record CreatePaymentResponse

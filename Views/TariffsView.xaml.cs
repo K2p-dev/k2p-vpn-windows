@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using K2pVpnWindows.Config;
 using K2pVpnWindows.Models;
 using K2pVpnWindows.Services;
@@ -51,14 +52,25 @@ public partial class TariffsView : System.Windows.Controls.UserControl
         var (ok, prices, _) = await App.ApiClient.GetPricesAsync();
         List<TariffCardItem> items;
 
+        if (ok && prices?.ActiveDiscount is { Percent: > 0 } activeDiscount)
+        {
+            ActiveDiscountText.Text = $"🔥 {activeDiscount.Title} • -{activeDiscount.Percent}%";
+            ActiveDiscountText.Foreground = CreateDiscountForegroundBrush(activeDiscount.Color);
+            ActiveDiscountBanner.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            ActiveDiscountBanner.Visibility = Visibility.Collapsed;
+        }
+
         if (ok && prices is not null && prices.Tariffs.Count > 0)
         {
             items = prices.Tariffs.Select(t => new TariffCardItem
             {
                 Months = t.Months,
                 Title = t.Title,
-                BasePrice = t.BasePrice,
-                FinalPrice = t.FinalPrice,
+                BasePrice = t.EffectiveOriginalPrice,
+                FinalPrice = t.EffectivePrice,
                 BadgeText = t.Months switch
                 {
                     0 => "Пробный",
@@ -110,4 +122,27 @@ public partial class TariffsView : System.Windows.Controls.UserControl
 
     private void OnOpenOfferClick(object sender, RoutedEventArgs e) =>
         WindowsIntegrationService.OpenUrlInBrowser(AppConfig.OfferUrl);
+
+    private static System.Windows.Media.Brush CreateDiscountForegroundBrush(string? colorPreset)
+    {
+        return (colorPreset ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "blue" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x38, 0xBD, 0xF8)),
+            "yellow" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFA, 0xCC, 0x15)),
+            "orange" => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFB, 0x92, 0x3C)),
+            "rainbow" => new LinearGradientBrush(
+                new GradientStopCollection
+                {
+                    new(System.Windows.Media.Color.FromRgb(0xFF, 0x4D, 0x4D), 0.0),
+                    new(System.Windows.Media.Color.FromRgb(0xFB, 0x92, 0x3C), 0.2),
+                    new(System.Windows.Media.Color.FromRgb(0xFA, 0xCC, 0x15), 0.4),
+                    new(System.Windows.Media.Color.FromRgb(0x4A, 0xDE, 0x80), 0.6),
+                    new(System.Windows.Media.Color.FromRgb(0x38, 0xBD, 0xF8), 0.8),
+                    new(System.Windows.Media.Color.FromRgb(0xA7, 0x8B, 0xFA), 1.0)
+                },
+                new System.Windows.Point(0, 0.5),
+                new System.Windows.Point(1, 0.5)),
+            _ => new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xFF, 0xFF))
+        };
+    }
 }

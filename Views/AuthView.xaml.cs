@@ -95,6 +95,10 @@ public partial class AuthView : System.Windows.Controls.UserControl
             App.Storage.SetToken(resp.Token);
             Authenticated?.Invoke();
         }
+        catch (Exception ex)
+        {
+            ShowError(K2pApiClient.FormatExceptionChain(ex));
+        }
         finally
         {
             EmailLoginBtn.IsEnabled = true;
@@ -126,6 +130,10 @@ public partial class AuthView : System.Windows.Controls.UserControl
             RegStep1Panel.Visibility = Visibility.Collapsed;
             RegStep2Panel.Visibility = Visibility.Visible;
         }
+        catch (Exception ex)
+        {
+            ShowError(K2pApiClient.FormatExceptionChain(ex));
+        }
         finally
         {
             RegInitBtn.IsEnabled = true;
@@ -154,6 +162,10 @@ public partial class AuthView : System.Windows.Controls.UserControl
 
             App.Storage.SetToken(resp.Token);
             Authenticated?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            ShowError(K2pApiClient.FormatExceptionChain(ex));
         }
         finally
         {
@@ -216,7 +228,7 @@ public partial class AuthView : System.Windows.Controls.UserControl
         }
         catch (Exception ex)
         {
-            ShowError(ex.Message);
+            ShowError(K2pApiClient.FormatExceptionChain(ex));
         }
         finally
         {
