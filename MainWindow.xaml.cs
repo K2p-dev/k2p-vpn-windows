@@ -440,21 +440,20 @@ public partial class MainWindow : Window
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e)
     {
-        if (App.Storage.Current.MinimizeToTray)
-            MinimizeToTrayInternal(showTip: true);
-        else
-            WindowState = WindowState.Minimized;
+        WindowState = WindowState.Minimized;
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e)
     {
-        // Clicking [X] minimizes to System Tray instead of exiting
-        MinimizeToTrayInternal(showTip: true);
+        if (App.Storage.Current.MinimizeToTray)
+            MinimizeToTrayInternal(showTip: true);
+        else
+            ExitApplication();
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!_isExplicitExit)
+        if (!_isExplicitExit && App.Storage.Current.MinimizeToTray)
         {
             e.Cancel = true;
             MinimizeToTrayInternal(showTip: true);
